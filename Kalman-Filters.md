@@ -70,4 +70,32 @@ It should be clear that the sensor data plays an important role in the localizat
 
 The robots internal belief about its state is represented by a gaussian distribution. The shape of the bell curve determines how "confident" our robot is about their current state. In an environment with only a few environmental factors, movement commands are precise and the shape of the Gaussian distribution is narrow (the robot is confident). Conversely, environments that contain many environmental factors (as is the case with a rescue mission robot), the Gaussian distribution is much wider; therefore the robot is less certain about its current state.
 
+# 1D Gaussian
+
+It is worth re-emphasizing the basis of the Kalman Filter. At the core of this probabilistic algorithm is the Gaussian distribution also known as a bell curve. It can be used to represent the robot's certainty about its on pose relative to the world. For example if Hexapod Zero was commanded to execute 1 motion, the system's final location can be represented as a Gaussian, where the overall shape can illustrate how certain the robot is. Considering the real world assumption, the exact location is not certain, however the level of uncertainty is bounded.
+
+## Role of a Kalman Filter
+
+After a movement command or a measurement update, the KF outputs a unimoda Gaussian distribution. This is considered its best guess at the true value of a parameter
+
+**NOTE:** Unimodal - implies a single peak present in the distribution.
+
+**NOTE:** A Gaussian distribution is a probability distribution which is a continous function.
+
+**Claim:** The probability that a random variable, x, will take a value between x1 and x2 is given by the integral of the function from x1 to x2.
+
+![](https://www.codecogs.com/eqnedit.php?latex=P(x_1&space;%3C&space;x&space;%3C&space;x_2)&space;=&space;x_2\int&space;x_1&space;f_x(x)dx)
+
+In the image below, the probability of the rover being located between 8.7m and 9m is 7%
+
+![](https://github.com/IshmaelRogers/Localization/blob/master/KalmanFilter/images/probvdist.png)
+
+## Mean and Variance
+
+A gaussian is characterized by two parameters:
+
+
+
+
+
 
