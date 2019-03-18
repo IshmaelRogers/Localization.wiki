@@ -94,8 +94,50 @@ In the image below, the probability of the rover being located between 8.7m and 
 
 A gaussian is characterized by two parameters:
 
+![](https://camo.githubusercontent.com/2ef9c4d642e5791b94fc1836fe2569f40ea65038/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6d75) - mean represents the most probable occurrence.
 
+![](https://camo.githubusercontent.com/c6fa13a61a61dc2984e8c196cc073989bea6c1a6/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c7369676d615e7b327d) - Variance represents the width of the curve
 
+Gaussian distributions are frequently abbreviated as:
 
+![](https://camo.githubusercontent.com/c710eedc7984861a76302f92a94878a85856fc00/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f4e28783a2673706163653b5c6d752c2673706163653b242673706163653b5c7369676d612673706163653b5e7b327d2673706163653b29)
 
+## Formula
+
+![](https://camo.githubusercontent.com/edf9ba91198bc0f39e497cc885e4eb032bc7662b/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f702878292673706163653b3d2673706163653b5c667261637b655e7b5c667261637b2d28782d5c6d752673706163653b295e7b327d7d7b325c7369676d612673706163653b5e7b327d7d7d7d7b5c7369676d612673706163653b5c737172747b325c70692673706163653b7d7d)
+
+NOTE: This formula contains an exponential of a quadratic function. The quadratic compares the value of x to ![](https://camo.githubusercontent.com/2ef9c4d642e5791b94fc1836fe2569f40ea65038/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6d75). In the case that x = ![](https://camo.githubusercontent.com/2ef9c4d642e5791b94fc1836fe2569f40ea65038/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6d75) the exponential is equal to 1 (e^0 = 1).
+
+NOTE: The constant in front of the exponential is a necessary normalizing factor.
+
+In discrete probability, the probabilities of all the options must sum to one. The area underneath the function always sums to one i.e ![](https://camo.githubusercontent.com/dfa2d23960c2253057b96e03ec9276ee3d1b38f5/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c696e742673706163653b702878292673706163653b242673706163653b64782673706163653b3d2673706163653b31)
+
+## Coding in the 1D Gaussian in C++
+
+The following code will allow us to calculate of a value occurring given mean and variance
+
+~~~
+#include <iostream>
+#include <math.h>
+
+using namespace std;
+
+double f(double mu, double sigma2, double x) // create a 3 input function that takes in the mean, variance and the value variable
+{
+
+  prob = 1.0 / sqrt(2.0 * M_PI * sigma2) * exp(-0.5 * pow((x - mu), 2.0) / sigma2);  // calculate the 1D Gaussian using the formula 
+  return prob; // return the results to be used throughout the program 
+  
+}
+
+int main() // initialize the main function
+{
+cout<< f(10.0, 4.0, 8.9) << endl; // call the function with mean = 10, variance = 4.0 and x = 8.9 
+return 0; 
+}
+~~~
+
+Results : 0.120985
+
+##
 
