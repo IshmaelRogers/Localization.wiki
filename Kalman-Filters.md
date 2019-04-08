@@ -270,8 +270,6 @@ Posterior Mean: ![](https://camo.githubusercontent.com/1a174c78a7807110514b3656e
 
 Posterior Variance: ![](https://camo.githubusercontent.com/d18348a983ebd18d0e8b289aff30a81c0fe7e723/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c7369676d615e325e7b277d2673706163653b3d2673706163653b5c7369676d615e325f312673706163653b2b2673706163653b5c7369676d615e325f32)
 
-![](https://github.com/IshmaelRogers/Localization/raw/master/KalmanFilter/images/posterior2.png)
-
 PROGRAMING: THE STATE PREDICTION
 ~~~
 //the following code implements state_prediction in the Kalaman Cycle
@@ -300,4 +298,85 @@ int main()
    return 0;
 }
 ~~~
+Results: [22.00000, 8.0000]
+
+### 1-D Kalman Filter
+
+![](https://github.com/IshmaelRogers/Localization/raw/master/KalmanFilter/images/sp_mu.png)
+
+Below is support code to call the two functions one after the other as long as measurement data is available and the robot has motion commands.
+
+~~~
+#include <iostream>
+#include <math.h>
+#include <tuple>
+
+using namespace std;
+
+double new_mean, new_var;
+
+tuple<double, double> measurement_update(double mean1, double var1, double mean2, double var2)//measurement_update function
+{
+  new_mean = (var2 * mean1 + var1 * mean2) / (var1 + var2);
+  new_var = 1 / (1 / var1 + 1 / var2);
+  return make_tuple(new_mean, new_var);
+}
+
+tuple<double, double> state_prediction(double mean1, double var1, double mean2, double var2) // state prediction function
+{
+  new_mean = mean1 + mean2;
+  new_var = var1 + var2;
+  return make_tuple(new_mean, new_var);
+}
+
+int main()
+{
+  //Measurements and measurement variance
+  double measurements[5] = { 5, 6, 7, 9, 10 }; // create an array with 5 elements
+  double measurement_sig = 4; // define a variance for the measurement data
+  
+  //Motions and motion variance
+  double motion[5] = { 1, 1, 2, 1, 1 }; // create an array with 5 elements 
+  double motion_sig = 2; // define a variance for the motion data 
+  
+  //Initial state
+  double mu = 0;  //initialize the robot with a zero mean
+  double sig = 1000; // initialize the robot with a variance of 1000 
+
+  for (int i = 0; i < sizeof(measurements) / sizeof(measurements[0]); i++) { // used to loop through measurement and motion arrays.
+      tie(mu, sig) = measurement_update(mu, sig, measurements[i], measurement_sig); // uses the measurement_update update the mean and variance 
+      printf("update:  [%f, %f]\n", mu, sig);
+      tie(mu, sig) = state_prediction(mu, sig, motion[i], motion_sig); // uses the state_prediction update the mean and the variance
+      printf("predict: [%f, %f]\n", mu, sig);
+  }
+
+  return 0;
+}
+~~~
+
+## Multivariate Gaussian
+
+So far we've looked at 1-D Gaussian distributions which are useful for representing a robots internal belief about its state. We implemented this idea in a 1-D Kalman filter which is a 2 step iterative process. The 1-D robot started out with an initial estimate of its state and then initiated a motion command, u. The robot then calculated a new Gaussian distribution that was more certain than the previous two (the initial estimate, and the motion command). This calculation is passed to the state prediction step as the _prior belief_. We used this 1D model to illustrate the most simple case.
+
+In the real world most robots models are moving in multiple dimensions; for example a robot on a plane would have an x & y coordinates to identify its position. It would be convenient if we could use multiple 1-D Gaussians to represent multi-dimensional systems. However we can't because there may be correlations between dimensions that we would not be able to model by using independent 1-D Gaussians.
+
+## 2-D Gaussian Distributions
+
+![](https://github.com/IshmaelRogers/Localization/raw/master/KalmanFilter/images/2dGaus.png)
+
+A 2-D Gaussian can be use represent the x and y coordinates of a robot. The contour lines show variations in height. The same concepts can be applied to higher dimension Gaussian Distributions.
+
+When we implemented the 1-D Gaussian previously, the mean,![](https://camo.githubusercontent.com/2ef9c4d642e5791b94fc1836fe2569f40ea65038/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6d75), and the variance ![](https://camo.githubusercontent.com/c6fa13a61a61dc2984e8c196cc073989bea6c1a6/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c7369676d615e7b327d) : was represented as a single value. In 2-D space, ![](https://camo.githubusercontent.com/2ef9c4d642e5791b94fc1836fe2569f40ea65038/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6d75), and the variance, ![](https://camo.githubusercontent.com/c6fa13a61a61dc2984e8c196cc073989bea6c1a6/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c7369676d615e7b327d) is a vector that contains a mean value for each dimension.
+
+mean is a vector: ![](https://camo.githubusercontent.com/2ef9c4d642e5791b94fc1836fe2569f40ea65038/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6d75) = ![](https://camo.githubusercontent.com/66ddcb292b9fba6011d58a27c689b4eed6e225b8/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c626567696e7b626d61747269787d2673706163653b5c6d755f785c5c2673706163653b5c6d755f792673706163653b5c656e647b626d61747269787d)
+
+NOTE: An N-dimensional Gaussian would have a mean vector that are sized N by 1
+
+Variance is also represented differently than in the 1-D example. In 2-D space it is a 2 x 2 matrix that is referred to as the covariance matrix. This matrix represents the spread of the Gaussian into two dimensions.
+
+![](https://camo.githubusercontent.com/a7c87437a6fcb3385cc8960a4f839bb9418647f6/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c5369676d612673706163653b3d2673706163653b5c626567696e7b626d61747269787d2673706163653b5c7369676d615e322673706163653b262673706163653b5c7369676d615f785c7369676d615f792673706163653b5c5c2673706163653b5c7369676d615f795c7369676d615f78262673706163653b5c7369676d615e325f792673706163653b5c656e647b626d61747269787d)
+
+The diagonal values of the matrix represent the variance while the off-diagonal values represent the correlation terms.
+
+NOTE: The covariance matrix is always symmetrical i.e ![](https://camo.githubusercontent.com/b5de59c69241c82fc28fc3517966bc9bb2972816/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c7369676d615f785c7369676d615f792673706163653b3d2673706163653b5c7369676d615f795c7369676d615f78). In the Case of the 2-D Gaussian the off diagonal elements are always equivalent.
 
