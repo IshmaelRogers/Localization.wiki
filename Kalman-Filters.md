@@ -151,7 +151,7 @@ NOTE: Optimal means that the algorithm minimizes the mean square error of the es
 
 # Designing 1D Kalman Filters
 
-**Naming Conventions**
+### Naming Conventions
 
 Since a robot is unable to sense the world around it with complete certainty, it holds an internal belief Bel() Its best guess at the state of the environment including itself.
 
@@ -172,7 +172,7 @@ The Kalman cycle starts with an initial estimate of the state, from there the 2 
 
 Below we explore these 2 steps in much greater detail.
 
-### Measurement Update 
+## Measurement Update 
 
 We'll start the Kalman filter implementation with the measurement update Mean Calculation: 1-D Robot
 
@@ -223,3 +223,81 @@ Entering the variances from our example into this formula produces a new varianc
 ![](https://camo.githubusercontent.com/35051f76369a8f514383fc87d324dd0a47d02dcb/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c746175) : Mean of the posterior
 
 ![](https://camo.githubusercontent.com/d24fd2e487e5c3f2b08e9c0a39ad80e4b354bd77/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f735e32) : Variance of the posterior
+
+### Programming: Mean and Variance Formulas in C++
+
+The following code creates a measurement_update function which is one part of the Kalman Filter Implementation
+
+```
+//the following code implements measurement_update in the Kalaman Cycle
+
+#include <iostream>
+#include <math.h>
+#include <tuple>
+
+using namespace std;
+
+double new_mean, new_var; //initialize variables
+
+tuple < double, double> measurement_update(double mean1, double var1, double mean2, double var2) //create a function that returns a tuple of two double data types
+{
+new_mean = (var2*mean1 + var1*mean2)/(var1 + var2) // calculates the new mean
+new_var = (1)/((1/var2)+(1/var1)) // calculates the new variance
+    return make_tuple(new_mean, new_var); // return a tuple to be used throughout the program 
+}
+
+int main()
+{
+
+   tie(new_mean, new_var) = measurement_update(10, 8, 13, 2); //unpacks the tuple into two variables 
+   printf("[%f, %f]", new_mean, new_var);
+   return 0;
+}
+```
+Results: [12.40000, 1.60000]
+
+## State Prediction
+
+Now we address the second half of the Kalman filter's iterative cycle. The State Prediction is the estimation that takes place after an uncertain motion or an innately noisy sensor. Since the Kalman filter is an iterative process, we pick up where we left off right after the measurement update. The posterior belief that we obtained in the last step now becomes the prior belief for the State Prediction step. This can be considered the robots best estimation of its current location (and a better measurement of it's initial estimation)
+
+The robot now executes a motion command: move forward 7.5 meters, the results of this motion is a gaussian distribution centered around 7.5 m with variance of 5 m represented as ![](https://camo.githubusercontent.com/4bc947feffdccf16d9b9b6a2dbc6bf7f3acedcb4/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f4e28783a5c6d753d372e352c2673706163653b242673706163653b5c7369676d615e322673706163653b3d3529)
+
+### Formulas 
+
+Calculating the new estimate aka the new posterior Gaussian:
+
+Posterior Mean: ![](https://camo.githubusercontent.com/1a174c78a7807110514b3656e6fb0fb53f0cd05e/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6d75272673706163653b3d2673706163653b5c6d755f312673706163653b2b2673706163653b5c6d755f32)
+
+Posterior Variance: ![](https://camo.githubusercontent.com/d18348a983ebd18d0e8b289aff30a81c0fe7e723/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c7369676d615e325e7b277d2673706163653b3d2673706163653b5c7369676d615e325f312673706163653b2b2673706163653b5c7369676d615e325f32)
+
+![](https://github.com/IshmaelRogers/Localization/raw/master/KalmanFilter/images/posterior2.png)
+
+PROGRAMING: THE STATE PREDICTION
+~~~
+//the following code implements state_prediction in the Kalaman Cycle
+
+#include <iostream>
+#include <math.h>
+#include <tuple>
+
+using namespace std;
+
+double new_mean, new_var; // initialize the variables
+
+tuple<double, double> state_prediction(double mean1, double var1, double mean2, double var2) //create a function that returns a tuple of 2 doubles
+
+{
+   new_mean = mean1 + mean2; // in the State Prediction step, the new mean is the sum of the prior blief's mean and the executed motion's mean. 
+   new_var =  var1 + var2; // in the State Prediction step, the new variance is the sum of the prior belief's varianca and the executed motion's variance
+   return make_tuple(new_mean, new_var);
+}
+
+int main()
+{
+
+   tie(new_mean, new_var) = state_prediction(10, 4, 12, 4); 
+   printf("[%f, %f]", new_mean, new_var);
+   return 0;
+}
+~~~
+
