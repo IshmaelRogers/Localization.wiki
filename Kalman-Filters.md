@@ -368,7 +368,7 @@ A 2-D Gaussian can be use represent the x and y coordinates of a robot. The cont
 
 When we implemented the 1-D Gaussian previously, the mean,![](https://camo.githubusercontent.com/2ef9c4d642e5791b94fc1836fe2569f40ea65038/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6d75), and the variance ![](https://camo.githubusercontent.com/c6fa13a61a61dc2984e8c196cc073989bea6c1a6/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c7369676d615e7b327d) : was represented as a single value. In 2-D space, ![](https://camo.githubusercontent.com/2ef9c4d642e5791b94fc1836fe2569f40ea65038/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6d75), and the variance, ![](https://camo.githubusercontent.com/c6fa13a61a61dc2984e8c196cc073989bea6c1a6/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c7369676d615e7b327d) is a vector that contains a mean value for each dimension.
 
-mean is a vector: ![](https://camo.githubusercontent.com/2ef9c4d642e5791b94fc1836fe2569f40ea65038/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6d75) = ![](https://camo.githubusercontent.com/66ddcb292b9fba6011d58a27c689b4eed6e225b8/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c626567696e7b626d61747269787d2673706163653b5c6d755f785c5c2673706163653b5c6d755f792673706163653b5c656e647b626d61747269787d)
+mean is a vector: ![](https://camo.githubusercontent.com/2ef9c4d642e5791b94fc1836fe2569f40ea65038/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6d75) = ![](https://latex.codecogs.com/gif.latex?%5Cbegin%7Bbmatrix%7D%20%5Cmu_x%5C%5C%20%5Cmu_y%20%5Cend%7Bbmatrix%7D)
 
 NOTE: An N-dimensional Gaussian would have a mean vector that are sized N by 1
 
@@ -379,4 +379,69 @@ Variance is also represented differently than in the 1-D example. In 2-D space i
 The diagonal values of the matrix represent the variance while the off-diagonal values represent the correlation terms.
 
 NOTE: The covariance matrix is always symmetrical i.e ![](https://camo.githubusercontent.com/b5de59c69241c82fc28fc3517966bc9bb2972816/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c7369676d615f785c7369676d615f792673706163653b3d2673706163653b5c7369676d615f795c7369676d615f78). In the Case of the 2-D Gaussian the off diagonal elements are always equivalent.
+
+### Cases
+
+If the x and y variances are both small and equal to each other. Then the distribution will be circular. This indicates that our system is equal sure about it's position in the x and y axis.
+
+If the x and y variances are not equal then you will be more or less certain about the location of the robot in the either the x or y axis, and vice versa. The Gaussian will become more oval.
+
+If the correlation terms are non-zero the two axis are correlated. The results are a skewed oval. If the terms multiply out to a positive or negative value, the oval will skew to the right or the left respectively. Once you get info about one axis it will reveal information about the other due to the correlation.
+
+The 2-D Gaussian can be modeled with the following equation:
+
+PICTURE OF FORMULAS FOR MULTIVARIATE GAUSSIAN
+
+![](https://github.com/IshmaelRogers/Localization/raw/master/KalmanFilter/images/formulas_4MVG.png)
+
+NOTE: The eigenvalues and egienvectors of the covariance matrix describe the amount and direction of uncertainity.
+
+![](https://github.com/IshmaelRogers/Localization/raw/master/KalmanFilter/images/correlated.png)
+
+The equation to model multivariate Gaussian:
+
+![](https://github.com/IshmaelRogers/Localization/raw/master/KalmanFilter/images/mVG_equation.png)
+
+* D represents the number of dimensions present
+
+## Multidimensional KF
+
+In our one dimensional example, the system's state was represented by one variable. In 2-D the state is represented by an Nx1 vector that contains N state variables. Considering the 2-D robot, these two state variables could be its x and y position on a given map ![](https://camo.githubusercontent.com/226f2dadcf99c2fe2fca689a25bada678e6f9834/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3330307d2673706163653b5c626567696e7b626d61747269787d2673706163653b785c5c2673706163653b792673706163653b5c656e647b626d61747269787d) ,Or the position and velocity of the robot ![](https://camo.githubusercontent.com/a4ee864d046445a1a529b18689b1a5b40a753f15/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3330307d2673706163653b5c626567696e7b626d61747269787d2673706163653b785c5c2673706163653b5c646f747b787d2673706163653b5c656e647b626d61747269787d).
+
+The robot's state needs to be Observable in 1D case which means it can be directly measured through sensors. However, in multi-dimensional states there may exist _hidden state variables_, such as velocity. The velocity of the robot must instead be inferred from other states and measurements. The position is observable because it can be measured directly with the various sensors.
+
+NOTE: Hidden state variables cannot be measured with the sensors available.
+
+In Physics, the position and velocity over time are linked through a formula:
+
+![](https://camo.githubusercontent.com/6f23bd1229d542e78b06c8c9705b093bc6cf472c/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3330307d2673706163653b7b787d273d782673706163653b2b2673706163653b5c646f747b787d5c44656c74612673706163653b74)
+
+Looking at this one the graph, if the robot's position is given but its velocity is not, the estimate of the robot's state would look like the following:
+
+![](https://github.com/IshmaelRogers/Localization/raw/master/KalmanFilter/images/state_est.png)
+
+Below are features of this Gaussian that must be understood:
+
+1. The distribution is very narrow in the x direction implying that the robot is very certain about its position.
+2. The distribution is very wide in the ![](https://camo.githubusercontent.com/1d6b0b1ff7e14768285b8958e60851387a0676f2/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3330307d2673706163653b5c646f747b787d) direction because the robot's velocity is completely unknown.
+
+### State Prediction
+
+Knowing the relationship between the hidden variable and observable variable is key to calculating the state prediction. To illustrate this point let's assume that one iteration of the Kalman Filter takes 1 second ![](https://camo.githubusercontent.com/c3a6e5eeff4f326515e968fd451ee3e10405f121/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3330307d2673706163653b5c44656c74612673706163653b742673706163653b3d31). We can use the formula to calculate the posterior state for each possible velocity. For example, if the velocity is zero, the posterior state would be identical to the prior.
+
+We can expand the above graph to show the correlation between the velocity and the location of the robot:
+
+![](https://github.com/IshmaelRogers/Localization/raw/master/KalmanFilter/images/correlation_vel_pos.png)
+
+### Measurement Update
+
+The initial belief was useful to calculate the state prediction but is not useful otherwise. The result of the state prediction is the Prior Belief for the measurement update.
+
+If the new measurement suggests a location of ![](https://camo.githubusercontent.com/93356de49fdaddd76e62ddf05c9877d063fdef51/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3330307d2673706163653b783d3530) then, we apply the measurement update to the prior, the posterior will be very small and centered around ![](https://camo.githubusercontent.com/93356de49fdaddd76e62ddf05c9877d063fdef51/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3330307d2673706163653b783d3530) and ![](https://camo.githubusercontent.com/df27b6c4113ce6953415a490f10d003961eaa491/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3330307d2673706163653b5c646f747b787d3d3530).
+
+![](https://github.com/IshmaelRogers/Localization/raw/master/KalmanFilter/images/posterir_belief.png)
+
+The results are the exact same as in the 1-D case, the Posterior Belief is just the weighted sum of the Prior Belief and the Measurement. As expected, it is more confident than either of the 2. The relationship between the two dimensions narrows down the Posterior for the ![](https://camo.githubusercontent.com/1d6b0b1ff7e14768285b8958e60851387a0676f2/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3330307d2673706163653b5c646f747b787d) axis. 
+
+If the robot moved from, ![](https://camo.githubusercontent.com/ac6a2dddadf553be616d74202f4cf05f4ce475d4/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3330307d2673706163653b783d3335) to ![](https://camo.githubusercontent.com/93356de49fdaddd76e62ddf05c9877d063fdef51/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3330307d2673706163653b783d3530)in 1 second, speed can be calculated. Two iterations of the Kalman filter cycle is enough to infer the robot's velocity. If we continue iterating through the measurement update and state prediction step, the robot's internal state with be updated to keep it aligned with where it is in the real world.
 
