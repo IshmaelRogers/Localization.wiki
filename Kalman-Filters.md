@@ -165,10 +165,61 @@ A robot constrained to a plane can be identified with 3 state variables: two coo
 
 ![](https://github.com/IshmaelRogers/Localization/raw/master/KalmanFilter/images/2steps.png)
 
-The Kalman cycle starts with an initial estimate of the state. From there the 2 iterative steps describe above are carried out.
+The Kalman cycle starts with an initial estimate of the state, from there the 2 iterative steps described above are carried out.
 
 1. Measurement update: where the robot uses sensors to gain knowledge about its environment.
 2. State prediction: the robot loses knowledge due to uncertainty of robot motion.
 
 Below we explore these 2 steps in much greater detail.
 
+### Measurement Update 
+
+We'll start the Kalman filter implementation with the measurement update Mean Calculation: 1-D Robot
+
+Consider a roaming mobile robot starting at some origin. It travels the positive x direction and stops momentarily. The robot thinks its current position is near 20 m mark, but it is not very certain. Therefore, the Gaussian of the prior belief ![](https://camo.githubusercontent.com/6b07461012e2eee9c411c3cbf361d18b9b25757d/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f4e28783a2673706163653b5c6d752673706163653b3d32302673706163653b2c242673706163653b5c7369676d615e322673706163653b3d2673706163653b3929) has a wide probability distribution.
+
+The robot then takes its very first data measurement. The measurement data, z, is more certain so it has a more narrower Gaussian represented as ![](https://camo.githubusercontent.com/248b99b4d0396e860f712a6fbeac2566d87e782f/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f4e28783a2673706163653b5c757073696c6f6e2673706163653b3d33302673706163653b2c242673706163653b725e322673706163653b3d2673706163653b3329).
+
+Given our prior belief about the robot's state and the measurement that it collected, the robot's new belief lies somewhere between the two gaussians since it is a combination of them. The new mean is a weighted sum of the prior belief and the measurement means.
+
+NOTE: Since the measurement is more certain the new belief lies closer to the measurement label as A in the image below:
+
+![](https://github.com/IshmaelRogers/Localization/raw/master/KalmanFilter/images/newbelief.png)
+
+![](https://camo.githubusercontent.com/2ef9c4d642e5791b94fc1836fe2569f40ea65038/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6d75) : Mean of the prior belief
+
+![](https://camo.githubusercontent.com/c6fa13a61a61dc2984e8c196cc073989bea6c1a6/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c7369676d615e7b327d) : Variance of the prior belief
+
+![](https://camo.githubusercontent.com/de07c3b05ae3e92b88ea0db1cb0a87fd28ed701f/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c757073696c6f6e) : Mean of the measurement 
+
+![](https://camo.githubusercontent.com/eefe25a1e897148e25f10dbbf8e49262dcd82ed3/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f725e32) : Variance of the measurement
+
+When it comes to uncertainty, a larger number represents a more uncertain probability distribution. It is intuitive to assume that the new mean should be biased towards the measurement which has a smaller standard distribution than the prior. To accomplish this, the uncertainty of the prior is multiplied by the mean of the measure to give it more weight. Also, the uncertainty of the measurement is multiplied with the mean of the prior. See the equation below.
+
+![](https://camo.githubusercontent.com/aacd4530eccc65abeabc8c74af4e5192cf962044/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6d757b7d272673706163653b3d2673706163653b5c667261637b725e325c6d752673706163653b2b2673706163653b5c7369676d615e325c757073696c6f6e2673706163653b7d7b725e322b2673706163653b5c7369676d615e327d)
+
+After applying the formula above we generate a new mean of 27.5 and a variance of 2.25 which we label on the following graph:
+
+![](https://github.com/IshmaelRogers/Localization/raw/master/KalmanFilter/images/newmean.png)
+
+### Variance Calculation
+
+The variance of the new state estimate will be more confident than our measurement because the two Gaussians provide us with more information together than either Gaussian offered alone. As a result, our new state estimate is more confident than our prior belief and our measurement. This is easily noticed by a higher peak and its narrower shape. The formula for calculating the variance is illustrated below.
+
+![](https://camo.githubusercontent.com/0035354ddc5b944612a6d78d67f6570b4f01a46f/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c7369676d615e325e272673706163653b3d2673706163653b5c667261637b317d7b5c667261637b317d7b725e327d2b5c667261637b317d7b5c7369676d615e327d7d)
+
+Entering the variances from our example into this formula produces a new variance of 2.25
+
+![](https://github.com/IshmaelRogers/Localization/raw/master/KalmanFilter/images/posterior.png)
+
+![](https://camo.githubusercontent.com/2ef9c4d642e5791b94fc1836fe2569f40ea65038/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6d75) : Mean of the prior belief
+
+![](https://camo.githubusercontent.com/c6fa13a61a61dc2984e8c196cc073989bea6c1a6/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c7369676d615e7b327d) : Variance of the prior belief
+
+![](https://camo.githubusercontent.com/de07c3b05ae3e92b88ea0db1cb0a87fd28ed701f/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c757073696c6f6e) : Mean of the measurement 
+
+![](https://camo.githubusercontent.com/eefe25a1e897148e25f10dbbf8e49262dcd82ed3/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f725e32) : Variance of the measurement
+
+![](https://camo.githubusercontent.com/35051f76369a8f514383fc87d324dd0a47d02dcb/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c746175) : Mean of the posterior
+
+![](https://camo.githubusercontent.com/d24fd2e487e5c3f2b08e9c0a39ad80e4b354bd77/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f735e32) : Variance of the posterior
