@@ -139,5 +139,36 @@ return 0;
 
 Results : 0.120985
 
-##
+## What can be represented by a Gaussian distribution?
+
+* Predicted Motion
+* Sensor Measurement
+* Estimated State of Robot
+
+Kalman Filters treat all noise as unimodal Gaussian. However, this is not the case in reality but the algorithm is optimal if the noise is Gaussian.
+
+NOTE: Optimal means that the algorithm minimizes the mean square error of the estimated parameters.
+
+# Designing 1D Kalman Filters
+
+**Naming Conventions**
+
+Since a robot is unable to sense the world around it with complete certainty, it holds an internal belief Bel() Its best guess at the state of the environment including itself.
+
+A robot constrained to a plane can be identified with 3 state variables: two coordinates, x and y to identify its position, and one angle yaw to identify its orientation.
+
+![](https://latex.codecogs.com/gif.latex?x_t)  **state** - Since the state of the system changes over time, we use a subscript, t, to denote the state at a particular. 
+
+ **measurement** - Obtained through the use of sensors. We use a subscript, t, to represent the measurement obtained at time ![](https://camo.githubusercontent.com/0dff73c669e965dc2fcfeb34bd01579957ce47f8/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f74)
+
+![](https://camo.githubusercontent.com/af3b0130f32063e77576a7a4fb6f7ee46c22a594/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f755f74) **control action** - Represents the change in state that occured between time ![](https://camo.githubusercontent.com/a889ba75ecb1db7729303c4819d8a3b2ecd3a910/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f742d31) and ![](https://camo.githubusercontent.com/0dff73c669e965dc2fcfeb34bd01579957ce47f8/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f74).
+
+![](https://github.com/IshmaelRogers/Localization/raw/master/KalmanFilter/images/2steps.png)
+
+The Kalman cycle starts with an initial estimate of the state. From there the 2 iterative steps describe above are carried out.
+
+1. Measurement update: where the robot uses sensors to gain knowledge about its environment.
+2. State prediction: the robot loses knowledge due to uncertainty of robot motion.
+
+Below we explore these 2 steps in much greater detail.
 
