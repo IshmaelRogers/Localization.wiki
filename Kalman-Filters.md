@@ -622,5 +622,181 @@ Why can't we use Kalman in non-linear robotics?
 
 Given a prior distribution, i.e. an unimodal Gaussian distribution with a mean = ![](https://camo.githubusercontent.com/e66bd497e71ce9fc4378970a10363c4a60f9f649/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3230307d2673706163653b5c6d75) and variance = ![](https://camo.githubusercontent.com/1915dd09795732a30be3ce65f09e95649712e7e2/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3230307d2673706163653b5c7369676d615e32)
 
-When the distribution undergoes linear transformation ![](https://camo.githubusercontent.com/4bdd47b4b90391ac9ccd2a6e0342a34170bb07b9/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3230307d2673706163653b792673706163653b3d6d782b62)
+When the distribution undergoes linear transformation ![](https://camo.githubusercontent.com/4bdd47b4b90391ac9ccd2a6e0342a34170bb07b9/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3230307d2673706163653b792673706163653b3d6d782b62), the posterior distribution is a Gaussian with
 
+1. ![](https://latex.codecogs.com/gif.latex?%5Cdpi%7B200%7D%20mean%20%3D%20a%5Cmu%20&plus;%20b)
+2. ![](https://latex.codecogs.com/gif.latex?variance%20%3D%20a%5E2%20&plus;%20%5Csigma%5E%5C2)
+
+This is what can happen in a state prediction.
+NOTE: A linear transformation that takes in a Gaussian for an input will always have a Gaussian for an output.
+
+![](https://github.com/IshmaelRogers/Localization/raw/master/KalmanFilter/images/linear_trans.png)
+
+## QUESTION
+
+What happens if the transformation is nonlinear?
+
+As before the prior belief is a unimodal gaussian distributiion with
+
+mean = ![](https://camo.githubusercontent.com/e66bd497e71ce9fc4378970a10363c4a60f9f649/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3230307d2673706163653b5c6d75) and variance = ![](https://camo.githubusercontent.com/1915dd09795732a30be3ce65f09e95649712e7e2/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3230307d2673706163653b5c7369676d615e32)
+variance = ![](https://latex.codecogs.com/gif.latex?variance%20%3D%20a%5E2%20&plus;%20%5Csigma%5E%5C2)
+
+In this case the function is nonlinear:
+
+![](https://camo.githubusercontent.com/a24c43e985cf04c674c0b9cc01f5359d4ebae7e2/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f662878293d5c61726374616e2673706163653b287829)
+
+As shown below, the resulting graph is not a Gaussian distribution
+
+![](https://github.com/IshmaelRogers/Localization/raw/master/KalmanFilter/images/nonlin_trans.png)
+
+This distribution cannot be computed in closed form i.e with in a finite number of operations. In order to model this distribution, thousands of samples must be collected according to the prior distribution and passed through the function f(x) to create the desired posterior distribution. Doing this will make the filter more computationally intensive which is not what the filter is designed for.
+
+However if we examine the graph of f(x) more closely we see that for very short intervals, the function may be approximated by a linear function.
+
+![](https://github.com/IshmaelRogers/Localization/raw/master/KalmanFilter/images/approximated.png)
+
+The linear estimate is only valid for a small section of the function but, if its centered on the best estimate, (the mean) and updated with every step, it can produce accurate results.
+
+* The mean can be updated by the nonlinear function--> f(x)
+* The covariance must be updated by the linearization of the function f(x)
+
+To calculate the local linear approximation, use the Taylor series. A function can be represented by the sum of an infinite number of terms as represented by the following formula:
+
+![](https://github.com/IshmaelRogers/Localization/raw/master/KalmanFilter/images/Taylor_series.png)
+
+An infinite number of terms is not needed. An approximation can be obtained by using just a few terms. A linear approximation can be obtained by using the first two terms of the Taylor series.
+
+![](https://github.com/IshmaelRogers/Localization/raw/master/KalmanFilter/images/first2terms.png)
+
+This linear approximation, which is centered around the mean, will be used to update the covariance matrix of the prior state Gaussian. Going back to the non-linear example and applying the linearization, we get:
+
+![](https://latex.codecogs.com/gif.latex?f%28%5Cmu%29&plus;%5Cfrac%7Bf%27%28%5Cmu%29%7D%7B1%21%7D%20%28x-%5Cmu%29)
+
+The Taylor series is simplified to a linear equation of the form y=ax + b and the transformation is applied to the prior.
+
+## EKF vs KF
+
+**EKF**
+
+Either the state transformation function, measurement function or both are nonlinear. These nonlinear functions can update the mean but not the variance because it will result in a non-Gaussian distribution. To compensate, locally linear approximations are calculated and used to update the variance.
+
+![](https://github.com/IshmaelRogers/Localization/raw/master/KalmanFilter/images/summary.png)
+
+## Multi-Dimensional Extended Kalman Filter
+
+The only difference between implementing the Kalman Filter and the Extended Kalman Filter is the need to linearize a nonlinear motion or measurement function in order to update the variance.
+
+To linearize functions of multiple dimensions, we use a multi-dimensional Taylor Series:
+
+![](https://github.com/IshmaelRogers/Localization/raw/master/KalmanFilter/images/multidimen_TS.png)
+
+Just like in the 1-Dimensional Taylor series, we only need the first 2 terms:
+
+![](https://github.com/IshmaelRogers/Localization/raw/master/KalmanFilter/images/1st2.png)
+
+The new term, ![](https://latex.codecogs.com/gif.latex?Df%28a%29) is the Jacobian matrix and it holds the partial derivative terms for the multi-dimensional equation
+
+![](https://github.com/IshmaelRogers/Localization/raw/master/KalmanFilter/images/jacobian.png)
+
+The Jacobian is a matrix of partial derivative that tell us how each of the components of f changes as we change the components of the state vector.
+
+![](https://github.com/IshmaelRogers/Localization/raw/master/KalmanFilter/images/expanded_jacobian.png)
+
+NOTE: The rows correspond to the dimension of the function, f. The columns relate to the dimension (state variable) of x
+
+The first element of the matrix is the first dimension of the function derived with respect to the first dimension of x.
+
+The Jacobian is a generalization of the 1D case. In the 1D case, the Jacobian would only have the term df/dx.
+
+### Example
+
+We are tracking the x-y coordinate of an object. The state vector is x, with the state variables x and y
+
+![](https://camo.githubusercontent.com/6776b25d857bfd1528b1ab8407cdb026c9e0203b/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3132307d2673706163653b783d5c626567696e7b626d61747269787d2673706163653b785c5c2673706163653b792673706163653b5c656e647b626d61747269787d)
+
+Our sensors does not allow us to measure the x and y ccoordinate of the object directly. Our sensor measures the distance from the robot to the object, r, as well as the angle between r and the x-axis, ![](https://camo.githubusercontent.com/303af065a499fd605b68c097cab39223b064725f/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3132307d2673706163653b5c7468657461).
+
+![](https://latex.codecogs.com/gif.latex?%5Cdpi%7B120%7D%20z%3D%20%5Cbegin%7Bbmatrix%7D%20r%5C%5C%20%5Ctheta%20%5Cend%7Bbmatrix%7D)
+
+Our state is in Cartesian representation of the world while our measurement is in polar representation. The measurement function maps the state to the observation, as so,
+
+![](https://github.com/IshmaelRogers/Localization/raw/master/KalmanFilter/images/meas_function.png)
+
+NOTE: Our measurement function must map from Cartesian to Polar coordinates.
+
+The relationship between Cartesian and polar coordinates is non-linear, therefore there is no matrix, H, that will successfully make this conversion. Therefore, instead off using the measurement residual equation ![](https://latex.codecogs.com/gif.latex?%5Cdpi%7B120%7D%20y%3Dz-H%28x%27%29), that mapping must be made with a dedicated function, ![](https://latex.codecogs.com/gif.latex?%5Cdpi%7B120%7D%20h%28x%27%29).
+
+![](https://github.com/IshmaelRogers/Localization/raw/master/KalmanFilter/images/polar_cart.png)
+
+![](https://github.com/IshmaelRogers/Localization/raw/master/KalmanFilter/images/polar_cart.png)
+
+The measurement residual equation becomes ![](https://latex.codecogs.com/gif.latex?%5Cdpi%7B120%7D%20y%3Dz-h%28x%27%29), the mapping must be made with a dedication function, h(x').
+
+![](https://github.com/IshmaelRogers/Localization/raw/master/KalmanFilter/images/hofxprime.png)
+
+The measurement covariance matrix cannot be updated the same way because it would turn into a non-Gaussian distribution.
+
+Now we calculate a linearization, H and use it instead
+
+The Taylor series for the function ![](https://camo.githubusercontent.com/e41913a12b38b0fbbb6f43f2c29333086740408d/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3132307d2673706163653b68287829), centered about the mean ![](https://camo.githubusercontent.com/ef92a3c235cf6d7fe59ab4c2a84ce1a01b64adb1/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3132307d2673706163653b5c6d75) is defined below:
+
+![](https://github.com/IshmaelRogers/Localization/raw/master/KalmanFilter/images/ts_hofx.png) 
+
+The Jacobian, ![](https://latex.codecogs.com/gif.latex?%5Cdpi%7B120%7D%20Df%28%5Cmu%29), is defined below. We'll call it H since it is the linearization of measurement function, h(x).
+
+![](https://github.com/IshmaelRogers/Localization/raw/master/KalmanFilter/images/H.png)
+
+Computing each of the partial derivates, would result in the following matrix
+
+![](https://github.com/IshmaelRogers/Localization/raw/master/KalmanFilter/images/compute_jacobian.png)
+
+This matrix, H, can be used to update the state's covariance.
+
+Extended Kalman Filter Equation
+
+![](https://github.com/IshmaelRogers/Localization/raw/master/KalmanFilter/images/ekf_equations.png)
+
+![](https://github.com/IshmaelRogers/Localization/raw/master/KalmanFilter/images/summary1.png)
+
+## EKF Example
+
+We'll take a look at a different type of vehicle taking measurements; a quad-rotor with motion constrained to the y-axis. Its State Vector can be defined as follows:
+
+![](https://latex.codecogs.com/gif.latex?x%20%3D%20%5Cbegin%7Bbmatrix%7D%20%5Cphi%20%5C%5C%20%5Cdot%7By%7D%20%5C%5C%20y%20%5Cend%7Bbmatrix%7D)
+
+![](https://camo.githubusercontent.com/bf3c97bfc6842290730f800ca0ff3855fe9f286a/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3132307d2673706163653b5c706869) = roll angle
+
+![](https://camo.githubusercontent.com/ee837d1de0a5a6a06a9f06677950a260f9f5cd36/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c646f747b797d) = velocity
+
+![](https://camo.githubusercontent.com/13ad784e5b7845db72b1b5a91a15456d14c1f3c9/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f79) = position
+
+The quad-rotor below is equipped with a ranger finder, so it to knows the distance between it and the wall.
+
+In the current configuration the expected measurement to the wall would be ![](https://latex.codecogs.com/gif.latex?h%28x%29%20%3D%20wall%20-%20y). Now consider what would happen if the quad-rotor were to roll to some angle ![](https://camo.githubusercontent.com/844e55069f275529434341df68686f428e795e10/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c706869):
+
+![](https://github.com/IshmaelRogers/Localization/raw/master/KalmanFilter/images/perp.png)
+
+A general equation for the measurement when the quad-rotor has roll angle of phi is derived from basic trigonometry:
+![](https://camo.githubusercontent.com/8a3f2b7ef0fec39388650865a078fcfb28bad4b6/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f682878292673706163653b3d2673706163653b5c667261637b2877616c6c2d79297d7b636f73285c706869297d)
+
+NOTE: The cosine in the denominator makes this function non-linear. Therefore an Extended Kalman Filter is needed to estimate and linearize the function.
+
+### Calculating H
+
+To apply the Extended Kalman Filter, we need to calculate H, the Jacobian of the measurement model defined above.
+
+![](https://github.com/IshmaelRogers/Localization/raw/master/KalmanFilter/images/Jacobian_quad.png)
+
+Calculating the three partial derivatives will result in the following
+
+![](https://github.com/IshmaelRogers/Localization/raw/master/KalmanFilter/images/partials.png)
+
+After calculating H:
+
+![](https://github.com/IshmaelRogers/Localization/raw/master/KalmanFilter/images/calculated_H.png)
+
+Now H can be used in the Extended Kalman Filter equations to update the covariance of the state.
+
+Equations:
+
+![](https://github.com/IshmaelRogers/Localization/raw/master/KalmanFilter/images/ekf_eqs.png)
