@@ -445,3 +445,89 @@ The results are the exact same as in the 1-D case, the Posterior Belief is just 
 
 If the robot moved from, ![](https://camo.githubusercontent.com/ac6a2dddadf553be616d74202f4cf05f4ce475d4/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3330307d2673706163653b783d3335) to ![](https://camo.githubusercontent.com/93356de49fdaddd76e62ddf05c9877d063fdef51/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3330307d2673706163653b783d3530)in 1 second, speed can be calculated. Two iterations of the Kalman filter cycle is enough to infer the robot's velocity. If we continue iterating through the measurement update and state prediction step, the robot's internal state with be updated to keep it aligned with where it is in the real world.
 
+## Design of Multi-Dimensional KF
+
+Linear algebra will allow us to easily work with multi-dimensional problems. We'll start with the state prediction in linear algebra form.
+
+### State Transition
+
+State transition function advances the state from time ![](https://latex.codecogs.com/gif.latex?%5Cdpi%7B300%7D%20t) to ![](https://camo.githubusercontent.com/1d820eb76eb3c1feda786396a51ad27a6a50e8b7/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3330307d2673706163653b742b31). The function is the relationship between the robot's position, x, and veloctity, ![](https://camo.githubusercontent.com/1d6b0b1ff7e14768285b8958e60851387a0676f2/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3330307d2673706163653b5c646f747b787d). Let's assume that the robot's velocity is not changing.
+
+![](https://camo.githubusercontent.com/6f23bd1229d542e78b06c8c9705b093bc6cf472c/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3330307d2673706163653b7b787d273d782673706163653b2b2673706163653b5c646f747b787d5c44656c74612673706163653b74)
+
+![](https://camo.githubusercontent.com/049458e6aa9b7e7da4d2665ae2804de32299dd1d/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3330307d2673706163653b5c646f747b787d7b7d273d5c646f747b787d)
+
+In matrix form the left side of the equation represents the posterior state . On the right is the state transition function and the prior state. The equation show how the state changes over the time period, ![](https://latex.codecogs.com/gif.latex?%5Cdpi%7B300%7D%20%5CDelta%20t).
+
+NOTE: We are only working with the means for now. A note will appear informing you when the covariance matrix discussion is near.
+
+![](https://latex.codecogs.com/gif.latex?%5Cdpi%7B300%7D%20%5Cbegin%7Bbmatrix%7D%20x%5C%5C%20%5Cdot%7Bx%7D%20%5Cend%7Bbmatrix%7D%27%20%3D%20%5Cbegin%7Bbmatrix%7D%201%20%26%20%5CDelta%20t%20%5C%5C%200%20%26%201%20%5Cend%7Bbmatrix%7D%20%5Cbegin%7Bbmatrix%7D%20x%5C%5C%20%5Cdot%7Bx%7D%20%5Cend%7Bbmatrix%7D)
+
+The State Transition Function is denoted *F and can be written as follows:
+
+![](https://camo.githubusercontent.com/1c3236cf2e22c03e6ac1d198ecace3f6d8a3c39a/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3330307d2673706163653b78273d4678)
+
+To account for real world uncertainties the equation should also account for process noise. Therefore we introduce noise as a term in the above equation: 
+
+![](https://latex.codecogs.com/gif.latex?%5Cdpi%7B300%7D%20x%27%3DFx%20&plus;noise)
+
+![](https://camo.githubusercontent.com/62f24def995d0c199c8a10d2c613d461735a64d3/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3330307d2673706163653b6e6f6973652673706163653b5c73696d2673706163653b4e28302c5129)
+
+We move our discussion to the covariance. In that mathematics we use ![](https://latex.codecogs.com/gif.latex?%5Cdpi%7B300%7D%20%5CSigma) to represent the covariance of a Gaussian distribution. When solving the localization problem, it is common to use P to represent the state covariance.
+
+If you multiply the state, x by F, then the covariance will be affected by the square of F. In matrix form:
+
+In matrix form:
+![](https://camo.githubusercontent.com/686a2eabeeeab022bd288390f824807411ce05b2/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3330307d2673706163653b50272673706163653b3d2673706163653b4650465e54)
+
+The equation should be affected by more than just the state transition function. Additional uncertainity may arise from the prediction itself.
+
+To calculate posterior covariance, the prior covariance is multiplied by the state transition function squared, and Q is added as an increase of uncertainity due to process noise. Q can account for a robot slowing down unexpectedly, or being drawn off course by an external influence.
+
+![](https://camo.githubusercontent.com/dd5ad02e1a21a3e883ce056860be9d9b82698328/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3330307d2673706163653b50272673706163653b3d2673706163653b4650465e542673706163653b2b51)
+
+At this point we have updated the mean and the covariance as part of the state prediction.
+
+### Measurement Update
+
+Consider the example where we are tracking the position and velocity of a robot in the x-dimension, the robot was taking measurements of the location only because remember, velocity is a hidden state variable. The measurement function contains a 1 and 0.
+
+![](https://latex.codecogs.com/gif.latex?%5Cdpi%7B300%7D%20z%20%3D%5Cbegin%7Bbmatrix%7D%201%20%26%200%20%5Cend%7Bbmatrix%7D%5Cbegin%7Bbmatrix%7D%20x%5C%5C%20%5Cdot%7Bx%7D%20%5Cend%7Bbmatrix%7D)
+
+The matrix ![](https://latex.codecogs.com/gif.latex?%5Cdpi%7B300%7D%20%5Cbegin%7Bbmatrix%7D%201%20%26%200%20%5Cend%7Bbmatrix%7D) is the Measurement Function, ![](https://camo.githubusercontent.com/bff3165f16328c94bc3b2bd5002bbcdcf0f39483/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3330307d2673706163653b48). It demonstatres how to map the state to the observation, ![](https://camo.githubusercontent.com/4a5a349bef59b4f2c13df350dfd7d29feda10975/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3330307d2673706163653b7a).
+
+### Formulas for Measurement Update Step
+
+measurement residual, ![](https://camo.githubusercontent.com/9672bab03394e72284532ea95fea7acc089c3ab8/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3230307d2673706163653b79)
+
+This formula represents the difference between the measurement and the expected measurement based on the prediction i.e a comparison of where the measurement tells us we are vs. where we think we are.
+
+1. ![](https://latex.codecogs.com/gif.latex?%5Cdpi%7B200%7D%20y%20%3D%20z%20-%20Hx%27)
+
+measurement noise, ![](https://camo.githubusercontent.com/5463fa9f43b407b282723fddce0f5f1f1349cff4/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3230307d2673706163653b52)
+
+This formula maps the state prediction covariance into the measurement space and adds the measurement noise.
+
+NOTE: The result "S", will be used in a coming equation to calculate the Kalman Gain
+
+2. ![](https://camo.githubusercontent.com/618288f76b274507ec58e0007184257b298ecbc0/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3230307d2673706163653b532673706163653b3d2673706163653b485027485e542673706163653b2b2673706163653b52)
+
+### Kalman Gain
+
+The Kalman Gain determines how much weight should be placed on the state prediction and how much weight on the measurement update. It is an averaging factor that evaluates which of the measurement update or state prediction should be trusted more based on the measurement noise and the process noise.
+
+![](https://latex.codecogs.com/gif.latex?%5Cdpi%7B200%7D%20K%20%3D%20P%27H%5ETS%5E%7B-1%7D)
+
+![](https://latex.codecogs.com/gif.latex?%5Cdpi%7B200%7D%20x%20%3D%20x%27%20&plus;%20Ky)
+
+The last step in the Kalman Filter is to update the new state's covariance using the Kalman Gain
+
+Covariance calculation:
+
+![](https://latex.codecogs.com/gif.latex?%5Cdpi%7B200%7D%20P%20%3D%28I%20-%20KH%29P%27)
+
+The Kalman Filter can successfully recover from inaccurate initial estimates, but it is very important to estimate the noise parameters, Q and R, as accurately as possible because they are used to determine which of the estimate or the measurement to believe more.
+
+# Programming the Multi-Dimensional Kalman Filter
+
+We will now code the multi-dimesnional Kalman Filter in C++. The code below uses the C++ ```eigen``` library to define matrices and easily compute their inverse and transpose. Here is a link to the full ```eigen``` library documentation.
