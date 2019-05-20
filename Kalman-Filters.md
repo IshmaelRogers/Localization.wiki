@@ -443,7 +443,7 @@ If the new measurement suggests a location of ![](https://camo.githubusercontent
 
 The results are the exact same as in the 1-D case, the Posterior Belief is just the weighted sum of the Prior Belief and the Measurement. As expected, it is more confident than either of the 2. The relationship between the two dimensions narrows down the Posterior for the ![](https://camo.githubusercontent.com/1d6b0b1ff7e14768285b8958e60851387a0676f2/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3330307d2673706163653b5c646f747b787d) axis. 
 
-If the robot moved from, ![](https://camo.githubusercontent.com/ac6a2dddadf553be616d74202f4cf05f4ce475d4/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3330307d2673706163653b783d3335) to ![](https://camo.githubusercontent.com/93356de49fdaddd76e62ddf05c9877d063fdef51/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3330307d2673706163653b783d3530)in 1 second, speed can be calculated. Two iterations of the Kalman filter cycle is enough to infer the robot's velocity. If we continue iterating through the measurement update and state prediction step, the robot's internal state with be updated to keep it aligned with where it is in the real world.
+If the robot moved from, ![](https://camo.githubusercontent.com/ac6a2dddadf553be616d74202f4cf05f4ce475d4/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3330307d2673706163653b783d3335) to ![](https://latex.codecogs.com/gif.latex?%5Cdpi%7B300%7D%20x%3D50) in 1 second, speed can be calculated. Two iterations of the Kalman filter cycle is enough to infer the robot's velocity. If we continue iterating through the measurement update and state prediction step, the robot's internal state with be updated to keep it aligned with where it is in the real world.
 
 ## Design of Multi-Dimensional KF
 
@@ -530,4 +530,97 @@ The Kalman Filter can successfully recover from inaccurate initial estimates, bu
 
 # Programming the Multi-Dimensional Kalman Filter
 
-We will now code the multi-dimesnional Kalman Filter in C++. The code below uses the C++ ```eigen``` library to define matrices and easily compute their inverse and transpose. Here is a link to the full ```eigen``` library documentation.
+We will now code the multi-dimesnional Kalman Filter in C++. The code below uses the C++ ```eigen``` library to define matrices and easily compute their inverse and transpose. Here is a link to the full ```eigen``` library documentation. [click here](https://eigen.tuxfamily.org/dox/group__QuickRefPage.html)
+
+```
+#include <iostream>
+#include <math.h>
+#include <tuple> 
+#include "Core" // Eigen Library
+#include "LU"   // Eigen Library
+
+using namespace std;
+using namespace Eigen; 
+
+float measurements[3] = { 1, 2, 3 }; // an array of measurement values 
+
+
+// define the kalman filter that takes in 7 parameters
+// returns a tuple of 2 Matrices that contain the state and the covariance matrix P
+tuple<MatrixXf, MatrixXf> kalman_filter(MatrixXf x, MatrixXf P, MatrixXf u, MatrixXf F, MatrixXf H, MatrixXf R, MatrixXf I)
+{
+    for (int n = 0; n < sizeof(measurements) / sizeof(measurements[0]); n++) {
+
+        // Measurement Update
+        MatrixXf Z(1, 1);
+        Z << measurements[n];
+
+        MatrixXf y(1, 1);
+        y << Z - (H * x);
+
+        MatrixXf S(1, 1);
+        S << H * P * H.transpose() + R;
+
+        MatrixXf K(2, 1);
+        K << P * H.transpose() * S.inverse();
+
+        x << x + (K * y);
+
+        P << (I - (K * H)) * P;
+
+        // Prediction
+        x << (F * x) + u;
+        P << F * P * F.transpose();
+    }
+
+    return make_tuple(x, P);
+}
+
+int main()
+{
+
+    MatrixXf x(2, 1);// Initial state (location and velocity) 
+    x << 0,
+    	 0; 
+    MatrixXf P(2, 2);//Initial Uncertainty
+    P << 100, 0, 
+    	 0, 100; 
+    MatrixXf u(2, 1);// External Motion
+    u << 0,
+    	 0; 
+    MatrixXf F(2, 2);//Next State Function
+    F << 1, 1,
+    	 0, 1; 
+    MatrixXf H(1, 2);//Measurement Function
+    H << 1,
+    	 0; 
+    MatrixXf R(1, 1); //Measurement Uncertainty
+    R << 1;
+    MatrixXf I(2, 2);// Identity Matrix
+    I << 1, 0,
+    	 0, 1; 
+
+    tie(x, P) = kalman_filter(x, P, u, F, H, R, I);
+    cout << "x= " << x << endl;
+    cout << "P= " << P << endl;
+
+    return 0;
+}
+```
+
+## Extended Kalman Filter
+### Kalman Assumptions
+
+When we use the Kalman filter, we make two very restrictive assumptions:
+
+1. Motion and measurement models are linear
+2. State space can be represented by a unimodal Gaussian distribution
+
+These assumptions only work for a primitive robot, not ones that executes non-linear motions and can move in a circle or follow a curved path.
+
+Why can't we use Kalman in non-linear robotics?
+
+Given a prior distribution, i.e. an unimodal Gaussian distribution with a mean = ![](https://camo.githubusercontent.com/e66bd497e71ce9fc4378970a10363c4a60f9f649/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3230307d2673706163653b5c6d75) and variance = ![](https://camo.githubusercontent.com/1915dd09795732a30be3ce65f09e95649712e7e2/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3230307d2673706163653b5c7369676d615e32)
+
+When the distribution undergoes linear transformation ![](https://camo.githubusercontent.com/4bdd47b4b90391ac9ccd2a6e0342a34170bb07b9/68747470733a2f2f6c617465782e636f6465636f67732e636f6d2f6769662e6c617465783f5c6470697b3230307d2673706163653b792673706163653b3d6d782b62)
+
